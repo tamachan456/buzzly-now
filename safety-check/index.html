@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https:; manifest-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0E1420">
+<meta name="description" content="アプリの安全性をセルフチェックし、最新の脅威情報と対処法を確認できるオフライン対応ツール">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="アプリ安全チェック">
+<link rel="manifest" id="manifest-link">
+<link rel="apple-touch-icon" id="apple-icon">
+<link rel="icon" id="fav-icon">
+<title>アプリ安全チェック</title>
+<style>
+  :root {
+    --bg: #0E1420;
+    --bg-2: #161F30;
+    --bg-3: #1E2A40;
+    --line: #2C3B57;
+    --text: #F4F7FB;
+    --text-sub: #C3CEDF;
+    --accent: #5EE0C5;
+    --accent-ink: #062A23;
+    --ok: #5EE0C5;
+    --caution: #FFD45E;
+    --warn: #FF9F4A;
+    --danger: #FF6B6B;
+    --radius: 16px;
+    --tap: 56px;
+    --fs: 19px;
+  }
+  html[data-font="large"] { --fs: 22px; }
+  html[data-font="xlarge"] { --fs: 25px; }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    font-size: var(--fs);
+    line-height: 1.7;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  a { color: var(--accent); }
+  h1, h2, h3 { line-height: 1.35; margin: 0 0 .5em; }
+  h2 { font-size: 1.35em; }
+  h3 { font-size: 1.12em; }
+  p { margin: 0 0 .8em; }
+
+  :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+
+  header.app-head {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    border-bottom: 2px solid var(--line);
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px; flex: none;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; font-weight: 900; font-size: 26px;
+  }
+  .app-title { font-size: 1.1em; font-weight: 800; margin: 0; }
+  .net-badge {
+    margin-left: auto; font-size: .72em; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; border: 2px solid var(--line); color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .net-badge.online { border-color: var(--accent); color: var(--accent); }
+  .net-badge.offline { border-color: var(--caution); color: var(--caution); }
+
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  section.tab { display: none; }
+  section.tab.active { display: block; }
+
+  .card {
+    background: var(--bg-2);
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card.accent { border-color: var(--accent); }
+  .muted { color: var(--text-sub); }
+  .small { font-size: .84em; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: var(--tap); padding: 10px 20px;
+    font: inherit; font-weight: 800;
+    border-radius: 14px; border: 2px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+    cursor: pointer; text-decoration: none; text-align: center;
+  }
+  .btn.ghost { background: transparent; color: var(--accent); }
+  .btn.block { display: flex; width: 100%; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn-row .btn { flex: 1 1 200px; }
+
+  /* 選択肢（ラジオ・チェック） */
+  fieldset { border: 0; margin: 0 0 18px; padding: 0; }
+  legend { font-weight: 800; font-size: 1.05em; margin-bottom: 8px; padding: 0; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 14px;
+    min-height: var(--tap);
+    padding: 12px 14px; margin-bottom: 8px;
+    background: var(--bg-3); border: 2px solid var(--line); border-radius: 14px;
+    cursor: pointer;
+  }
+  .opt input {
+    flex: none; width: 28px; height: 28px; margin: 2px 0 0;
+    accent-color: var(--accent);
+  }
+  .opt:has(input:checked) { border-color: var(--accent); background: #17393A; }
+  .opt .opt-label { font-weight: 700; }
+  .opt .opt-desc { display: block; font-size: .82em; color: var(--text-sub); font-weight: 400; }
+  .tag {
+    display: inline-block; font-size: .7em; font-weight: 800; padding: 1px 8px; margin-left: 6px;
+    border-radius: 999px; border: 1px solid var(--text-sub); color: var(--text-sub); vertical-align: middle;
+  }
+
+  select, input[type="url"], input[type="text"] {
+    width: 100%; min-height: var(--tap);
+    font: inherit; color: var(--text);
+    background: var(--bg-3); border: 2px solid var(--line); border-radius: 14px;
+    padding: 8px 14px;
+  }
+
+  /* スコア表示 */
+  .score-panel {
+    position: sticky; top: 72px; z-index: 5;
+    background: var(--bg-2); border: 3px solid var(--line); border-radius: var(--radius);
+    padding: 14px 18px; margin-bottom: 16px;
+  }
+  .score-top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .score-num { font-size: 3em; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .score-num small { font-size: .35em; font-weight: 700; color: var(--text-sub); }
+  .score-level { font-size: 1.15em; font-weight: 900; }
+  .meter {
+    position: relative; height: 22px; margin: 12px 0 6px;
+    border-radius: 999px; overflow: hidden;
+    background: linear-gradient(90deg, var(--danger) 0%, var(--warn) 40%, var(--caution) 60%, var(--ok) 80%, var(--ok) 100%);
+  }
+  .meter-cover {
+    position: absolute; top: 0; right: 0; bottom: 0;
+    background: var(--bg-3);
+    transition: width .45s ease;
+  }
+  .meter-thumb {
+    position: absolute; top: -3px; width: 8px; height: 28px; margin-left: -4px;
+    background: #fff; border-radius: 4px; box-shadow: 0 0 0 2px var(--bg);
+    transition: left .45s ease;
+  }
+  .score-msg { font-weight: 700; margin: 6px 0 0; }
+  .reasons { margin: 10px 0 0; padding-left: 1.2em; }
+  .reasons li { margin-bottom: 6px; }
+  .reasons .pts { font-weight: 900; color: var(--danger); white-space: nowrap; }
+
+  .lv-ok { color: var(--ok); border-color: var(--ok) !important; }
+  .lv-caution { color: var(--caution); border-color: var(--caution) !important; }
+  .lv-warn { color: var(--warn); border-color: var(--warn) !important; }
+  .lv-danger { color: var(--danger); border-color: var(--danger) !important; }
+
+  /* 脅威アラート */
+  .alert-item { border-left: 8px solid var(--line); }
+  .alert-item.sev-high { border-left-color: var(--danger); }
+  .alert-item.sev-medium { border-left-color: var(--warn); }
+  .alert-item.sev-low { border-left-color: var(--caution); }
+  .sev-label { font-size: .78em; font-weight: 900; }
+
+  /* クイズ */
+  .quiz-choice { width: 100%; justify-content: flex-start; text-align: left; margin-bottom: 10px;
+    background: var(--bg-3); color: var(--text); border-color: var(--line); }
+  .quiz-choice.correct { border-color: var(--ok); background: #15403A; }
+  .quiz-choice.wrong { border-color: var(--danger); background: #48222A; }
+  .feedback { border-radius: 14px; padding: 14px; margin-top: 8px; border: 2px solid var(--line); }
+  .progress-dots { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .progress-dots span { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+  .progress-dots span.done { background: var(--accent); }
+  .progress-dots span.miss { background: var(--danger); }
+
+  /* ガイド */
+  details {
+    background: var(--bg-2); border: 2px solid var(--line); border-radius: var(--radius);
+    margin-bottom: 12px;
+  }
+  details[open] { border-color: var(--accent); }
+  summary {
+    min-height: var(--tap); padding: 14px 18px; cursor: pointer;
+    font-weight: 800; list-style: none; display: flex; align-items: center; gap: 10px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "＋"; color: var(--accent); font-weight: 900; }
+  details[open] summary::before { content: "－"; }
+  .details-body { padding: 0 18px 16px; }
+  ol.steps { padding-left: 1.4em; margin: 0; }
+  ol.steps li { margin-bottom: 10px; }
+  .path { display: inline; background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px; padding: 1px 8px; font-weight: 700; }
+
+  .emergency { counter-reset: em; list-style: none; padding: 0; margin: 0; }
+  .emergency li {
+    position: relative; padding: 14px 14px 14px 68px; margin-bottom: 10px;
+    background: var(--bg-3); border-radius: 14px; border: 2px solid var(--line);
+  }
+  .emergency li::before {
+    counter-increment: em; content: counter(em);
+    position: absolute; left: 14px; top: 14px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--danger); color: #fff; font-weight: 900;
+    display: grid; place-items: center;
+  }
+  .emergency strong { display: block; font-size: 1.05em; }
+
+  .tool { display: flex; flex-direction: column; gap: 6px; padding: 14px; margin-bottom: 10px;
+    background: var(--bg-3); border: 2px solid var(--line); border-radius: 14px; }
+  .tool .btn { align-self: flex-start; }
+
+  .os-switch { display: flex; gap: 10px; margin-bottom: 14px; }
+  .os-switch .btn { flex: 1; }
+  .os-switch .btn[aria-pressed="false"] { background: transparent; color: var(--accent); }
+
+  /* 下部ナビ */
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: #0A0F18; border-top: 2px solid var(--line);
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav.bottom button {
+    min-height: 72px; border: 0; background: transparent; color: var(--text-sub);
+    font: inherit; font-size: .7em; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-top: 4px solid transparent;
+  }
+  nav.bottom button .ico { font-size: 1.7em; line-height: 1; }
+  nav.bottom button[aria-selected="true"] { color: var(--accent); border-top-color: var(--accent); background: #111B2A; }
+
+  .status-line { font-size: .84em; color: var(--text-sub); margin-top: 8px; word-break: break-all; }
+  .status-line.err { color: var(--caution); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .88em; }
+  .kv dt { color: var(--text-sub); }
+  .kv dd { margin: 0; font-weight: 700; word-break: break-all; }
+
+  .seg { display: flex; gap: 8px; }
+  .seg .btn { flex: 1; padding: 8px; }
+  .seg .btn[aria-pressed="false"] { background: transparent; color: var(--accent); }
+
+  footer.app-foot { text-align: center; padding: 8px 16px 24px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (min-width: 720px) {
+    nav.bottom { left: 50%; transform: translateX(-50%); max-width: 760px; border-left: 2px solid var(--line); border-right: 2px solid var(--line); border-radius: 18px 18px 0 0; }
+    nav.bottom button { font-size: .8em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .meter-cover, .meter-thumb { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-head">
+  <div class="logo" aria-hidden="true">✓</div>
+  <h1 class="app-title">アプリ安全チェック</h1>
+  <span id="net-badge" class="net-badge" role="status">確認中</span>
+</header>
+
+<main>
+  <!-- ======================== ホーム / 脅威情報 ======================== -->
+  <section id="tab-home" class="tab active" role="tabpanel" aria-labelledby="nav-home">
+    <div class="card accent">
+      <h2>このアプリについて</h2>
+      <p>スマホのアプリが安全かどうかを、<strong>あなた自身が</strong>判断するための道具です。</p>
+      <ul class="small">
+        <li>他のアプリや設定を<strong>勝手に操作・変更することはありません</strong>。</li>
+        <li>チェック内容は<strong>この端末の中だけ</strong>で計算し、外部へ送信しません。</li>
+        <li>外部から取得するのは「判定ルール（公開データ）」だけです。</li>
+      </ul>
+      <div class="btn-row">
+        <button class="btn" type="button" data-goto="check">アプリをチェックする</button>
+        <button class="btn ghost" type="button" data-goto="guide">困ったときは</button>
+      </div>
+    </div>
+
+    <h2>注意が必要な手口</h2>
+    <p class="muted small" id="rules-meta"></p>
+    <div id="alert-list"></div>
+  </section>
+
+  <!-- ======================== ② チェックリスト ======================== -->
+  <section id="tab-check" class="tab" role="tabpanel" aria-labelledby="nav-check">
+    <div class="score-panel" id="score-panel" aria-live="polite">
+      <div class="score-top">
+        <div class="score-num"><span id="score-num">100</span><small> / 100点</small></div>
+        <div class="score-level" id="score-level">—</div>
+      </div>
+      <div class="meter" aria-hidden="true">
+        <div class="meter-cover" id="meter-cover" style="width:0%"></div>
+        <div class="meter-thumb" id="meter-thumb" style="left:100%"></div>
+      </div>
+      <p class="score-msg" id="score-msg"></p>
+    </div>
+
+    <div class="card">
+      <h2>アプリの情報を選んでください</h2>
+      <p class="muted small">気になるアプリのストア画面や「設定」の権限画面を見ながら、当てはまるものを選んでください。選ぶたびに点数が変わります。</p>
+      <form id="check-form" onsubmit="return false">
+        <fieldset>
+          <legend>1. どこから入手しましたか？</legend>
+          <div id="opt-source"></div>
+        </fieldset>
+        <fieldset>
+          <legend>2. 開発元（提供元）は？</legend>
+          <div id="opt-developer"></div>
+        </fieldset>
+        <fieldset>
+          <legend><label for="sel-category">3. どんな種類のアプリですか？</label></legend>
+          <select id="sel-category"></select>
+        </fieldset>
+        <fieldset>
+          <legend>4. 求められている権限（当てはまるものすべて）</legend>
+          <div id="opt-perms"></div>
+        </fieldset>
+      </form>
+      <button class="btn ghost block" type="button" id="btn-reset-check">選択をすべてリセット</button>
+    </div>
+
+    <div class="card">
+      <h2>判定の理由</h2>
+      <ul class="reasons" id="reasons"></ul>
+      <p class="muted small">※この点数は目安です。点数が高くても安全を保証するものではありません。最終判断はご自身で行ってください。</p>
+    </div>
+  </section>
+
+  <!-- ======================== ③ シミュレーター ======================== -->
+  <section id="tab-quiz" class="tab" role="tabpanel" aria-labelledby="nav-quiz">
+    <div class="card accent">
+      <h2>あやしい権限 見分けクイズ</h2>
+      <p class="muted small">実際によくある「おかしな権限の要求」を体験して、見抜く力をつけましょう。</p>
+      <div class="progress-dots" id="quiz-dots" aria-hidden="true"></div>
+      <div id="quiz-area" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ======================== ④ 安全ガイド ======================== -->
+  <section id="tab-guide" class="tab" role="tabpanel" aria-labelledby="nav-guide">
+    <div class="card" style="border-color:var(--danger)">
+      <h2 style="color:var(--danger)">あやしいアプリを入れてしまったら（4ステップ）</h2>
+      <p class="small muted">あわてず、上から順番に行ってください。</p>
+      <ol class="emergency">
+        <li><strong>インターネットを切る</strong>機内モードをオンにします。情報が外へ送られるのを止めます。</li>
+        <li><strong>アプリを削除する</strong>下の「権限を手動で外す方法」を参考に、権限を外してから削除します。削除できない場合は「デバイス管理アプリ」（Android）や「VPNとデバイス管理」（iPhone）に登録されていないか確認し、解除してから削除します。</li>
+        <li><strong>パスワードを変える</strong><em>別の安全な端末</em>から、銀行・メール・SNSなどのパスワードを変更し、2段階認証を設定します。カード情報を入れた場合はカード会社へ連絡します。</li>
+        <li><strong>相談する</strong>お金の被害やその恐れがあるときは、銀行・カード会社・警察相談専用電話 <a href="tel:%239110">#9110</a>、消費者ホットライン <a href="tel:188">188</a> へ。携帯電話会社のショップでも相談できます。</li>
+      </ol>
+    </div>
+
+    <h2>権限を手動で外す方法</h2>
+    <p class="small muted">このアプリは設定を代わりに変更しません。下の手順で、ご自身で確認・変更してください。機種やOSのバージョンにより名称が少し異なる場合があります。</p>
+    <div class="os-switch" role="group" aria-label="OSを選ぶ">
+      <button class="btn" type="button" data-os="android" aria-pressed="true">Android</button>
+      <button class="btn" type="button" data-os="ios" aria-pressed="false">iPhone</button>
+    </div>
+
+    <div id="guide-android">
+      <details open>
+        <summary>アプリごとの権限を確認・解除する</summary>
+        <div class="details-body"><ol class="steps">
+          <li><span class="path">設定</span> を開く</li>
+          <li><span class="path">アプリ</span>（または「アプリと通知」）をタップ</li>
+          <li>気になるアプリを選び、<span class="path">権限</span> をタップ</li>
+          <li>不要な権限を <span class="path">許可しない</span> に変更</li>
+        </ol></div>
+      </details>
+      <details>
+        <summary>権限の種類ごとにまとめて確認する</summary>
+        <div class="details-body"><ol class="steps">
+          <li><span class="path">設定</span> → <span class="path">セキュリティとプライバシー</span>（または「プライバシー」）</li>
+          <li><span class="path">権限マネージャー</span> を開く</li>
+          <li>「位置情報」「SMS」「連絡先」などを選び、使っているアプリを確認</li>
+        </ol></div>
+      </details>
+      <details>
+        <summary>特に危険な設定（ユーザー補助・デバイス管理）を確認する</summary>
+        <div class="details-body">
+          <p><strong>ユーザー補助（アクセシビリティ）</strong>は画面の読み取りや操作ができる強い権限です。</p>
+          <ol class="steps">
+            <li><span class="path">設定</span> → <span class="path">ユーザー補助</span></li>
+            <li>「ダウンロードしたアプリ」に心当たりのないアプリがあればオフにする</li>
+          </ol>
+          <p><strong>デバイス管理アプリ</strong>に登録されると削除しにくくなります。</p>
+          <ol class="steps">
+            <li><span class="path">設定</span> → <span class="path">セキュリティ</span> → <span class="path">デバイス管理アプリ</span>（「その他のセキュリティ設定」内の場合あり）</li>
+            <li>心当たりのないアプリをオフにしてから、アプリを削除する</li>
+          </ol>
+        </div>
+      </details>
+      <details>
+        <summary>提供元不明のアプリのインストールを止める</summary>
+        <div class="details-body"><ol class="steps">
+          <li><span class="path">設定</span> → <span class="path">アプリ</span> → <span class="path">特別なアプリアクセス</span></li>
+          <li><span class="path">不明なアプリのインストール</span> を開く</li>
+          <li>ブラウザやファイル管理アプリなどをすべて <span class="path">許可しない</span> にする</li>
+        </ol></div>
+      </details>
+      <details>
+        <summary>Google Play プロテクトを確認する</summary>
+        <div class="details-body"><ol class="steps">
+          <li><span class="path">Play ストア</span> を開き、右上のアカウントアイコンをタップ</li>
+          <li><span class="path">Play プロテクト</span> をタップ</li>
+          <li>スキャンが有効になっているか確認（スキャンはご自身の操作で実行）</li>
+        </ol></div>
+      </details>
+    </div>
+
+    <div id="guide-ios" hidden>
+      <details open>
+        <summary>アプリごとの権限を確認・解除する</summary>
+        <div class="details-body"><ol class="steps">
+          <li><span class="path">設定</span> を開き、下へスクロールして（iOS 18以降は <span class="path">アプリ</span> から）気になるアプリを選ぶ</li>
+          <li>「位置情報」「連絡先」「マイク」などを確認</li>
+          <li>不要なものをオフ、または <span class="path">なし</span> に変更</li>
+        </ol></div>
+      </details>
+      <details>
+        <summary>権限の種類ごとにまとめて確認する</summary>
+        <div class="details-body"><ol class="steps">
+          <li><span class="path">設定</span> → <span class="path">プライバシーとセキュリティ</span></li>
+          <li>「位置情報サービス」「連絡先」「マイク」「カメラ」などを順に開く</li>
+          <li>心当たりのないアプリをオフにする</li>
+        </ol></div>
+      </details>
+      <details>
+        <summary>構成プロファイル（特に危険）を確認する</summary>
+        <div class="details-body">
+          <p>あやしいサイトから「プロファイルをインストール」させる手口があります。通信の監視などに悪用されます。</p>
+          <ol class="steps">
+            <li><span class="path">設定</span> → <span class="path">一般</span> → <span class="path">VPNとデバイス管理</span></li>
+            <li>心当たりのないプロファイルがあれば選んで <span class="path">プロファイルを削除</span></li>
+          </ol>
+          <p class="small muted">会社や学校から支給された端末のプロファイルは、管理者に確認してから操作してください。</p>
+        </div>
+      </details>
+      <details>
+        <summary>「安全チェック」で共有状況を見直す（iOS 16以降）</summary>
+        <div class="details-body"><ol class="steps">
+          <li><span class="path">設定</span> → <span class="path">プライバシーとセキュリティ</span> → <span class="path">安全チェック</span></li>
+          <li>「共有とアクセスを管理」で、アプリや人へのアクセス許可を確認</li>
+        </ol></div>
+      </details>
+    </div>
+
+    <h2 style="margin-top:24px">信頼できるパスワード管理ツール</h2>
+    <p class="small muted">パスワードの使い回しは被害を広げます。以下は提供元の公式サイトへのリンクです（広告・紹介報酬はありません）。</p>
+    <div id="tool-list"></div>
+  </section>
+
+  <!-- ======================== 設定 / ⑤ 応援 ======================== -->
+  <section id="tab-settings" class="tab" role="tabpanel" aria-labelledby="nav-settings">
+    <div class="card">
+      <h2>文字の大きさ</h2>
+      <div class="seg" role="group" aria-label="文字の大きさ">
+        <button class="btn" type="button" data-font="normal" aria-pressed="true">標準</button>
+        <button class="btn" type="button" data-font="large" aria-pressed="false">大</button>
+        <button class="btn" type="button" data-font="xlarge" aria-pressed="false">特大</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>判定ルールの更新</h2>
+      <p class="small muted">公開されている判定ルール（JSON）を取得して、チェック項目や警告を最新にします。送信されるのは通常のファイル取得要求だけで、あなたのチェック内容は送られません。</p>
+      <label for="rules-url" class="small"><strong>ルールの取得先URL（https のみ）</strong></label>
+      <input type="url" id="rules-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/security_rules.json">
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn" type="button" id="btn-sync">今すぐ更新</button>
+        <button class="btn ghost" type="button" id="btn-default-rules">内蔵ルールに戻す</button>
+      </div>
+      <p class="status-line" id="sync-status" role="status"></p>
+      <dl class="kv" id="rules-info"></dl>
+    </div>
+
+    <div class="card">
+      <h2>アプリとして使う（オフライン対応）</h2>
+      <dl class="kv" id="pwa-info"></dl>
+      <p class="small muted" style="margin-top:10px">オフラインでも開けるようにするには、このHTMLと同じ場所に <code>sw.js</code> を置く必要があります（HTTPSのサイトで公開した場合のみ有効）。下のボタンでこのファイルに内蔵された <code>sw.js</code> を保存できます。</p>
+      <button class="btn ghost block" type="button" id="btn-dl-sw">sw.js を保存する</button>
+    </div>
+
+    <div class="card">
+      <h2>端末内データ</h2>
+      <p class="small muted">保存しているのは「文字の大きさ」「ルールの取得先」「取得したルール」だけです。</p>
+      <button class="btn ghost block" type="button" id="btn-clear">端末内データをすべて消去</button>
+    </div>
+
+    <div class="card accent" id="support">
+      <h2>開発者を応援する</h2>
+      <p class="small">このアプリは無料・広告なしで提供しています。役に立ったと感じたら、応援いただけるとうれしいです。<br><span class="muted">外部の決済サイトへ移動します。このアプリからあなたの情報は送られません。</span></p>
+      <div class="btn-row" id="support-buttons"></div>
+    </div>
+  </section>
+
+  <footer class="app-foot small muted">
+    <p>このアプリは他のアプリやOSの設定を変更しません。<br>
+    <a href="#support" data-goto="settings">開発者を応援する</a></p>
+  </footer>
+</main>
+
+<nav class="bottom" role="tablist" aria-label="メニュー">
+  <button role="tab" id="nav-home" data-tab="home" aria-selected="true"><span class="ico" aria-hidden="true">🏠</span>ホーム</button>
+  <button role="tab" id="nav-check" data-tab="check" aria-selected="false"><span class="ico" aria-hidden="true">✅</span>チェック</button>
+  <button role="tab" id="nav-quiz" data-tab="quiz" aria-selected="false"><span class="ico" aria-hidden="true">❓</span>クイズ</button>
+  <button role="tab" id="nav-guide" data-tab="guide" aria-selected="false"><span class="ico" aria-hidden="true">🛡️</span>安全ガイド</button>
+  <button role="tab" id="nav-settings" data-tab="settings" aria-selected="false"><span class="ico" aria-hidden="true">⚙️</span>設定</button>
+</nav>
+
+<!-- サービスワーカーのソース（sw.js として同じフォルダに置くとオフライン動作が有効になります） -->
+<script type="text/plain" id="sw-source">
+const CACHE = 'app-safety-check-v1';
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./'])).catch(() => {}));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  // 同一オリジンのページ・ファイルのみキャッシュ（外部ルールJSONは本体側でlocalStorageに保存）
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req).then((hit) => hit || caches.match('./')))
+  );
+});
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * 設定値（公開前に書き換えてください）
+   * ===================================================================== */
+  const DEFAULT_RULES_URL = 'https://example.com/security_rules.json';
+  const SUPPORT_LINKS = [
+    { label: '☕ Buy Me a Coffee で応援', url: 'https://www.buymeacoffee.com/your-id' },
+    { label: '💳 Stripe で応援', url: 'https://buy.stripe.com/your-link' }
+  ];
+
+  const STORE_KEYS = { font: 'asc.font', url: 'asc.rulesUrl', rules: 'asc.rulesCache', synced: 'asc.syncedAt' };
+
+  /* =====================================================================
+   * ① 内蔵ルール（オフライン時のフォールバック）
+   *    外部JSONも同じ形式で記述します。
+   * ===================================================================== */
+  const DEFAULT_RULES = {
+    version: 'builtin-1.0',
+    updated: '2026-10-01',
+    sources: [
+      { id: 'official', label: '公式ストア（App Store / Google Play）', desc: '審査を通過したアプリが並びます。', delta: 0 },
+      { id: 'maker', label: 'メーカー・携帯会社の公式ストア', desc: 'Galaxy Store、各キャリアのアプリ一覧など。', delta: -5 },
+      { id: 'web', label: 'Webサイトやメール・SMSのリンクから', desc: '「このアプリを入れてください」と誘導された。', delta: -35 },
+      { id: 'apk', label: 'ファイル（APK）を直接インストール', desc: '提供元不明のアプリのインストールを許可した。', delta: -40 },
+      { id: 'unknown', label: '覚えていない', desc: '', delta: -15 }
+    ],
+    developers: [
+      { id: 'known', label: 'よく知られた企業・団体', desc: '公式サイトやニュースで確認できる。', delta: 0 },
+      { id: 'small', label: '個人・小規模だが連絡先が明記されている', desc: 'プライバシーポリシーや問い合わせ先がある。', delta: -5 },
+      { id: 'vague', label: '情報が少ない・評価が極端', desc: '★5と★1ばかり、不自然な日本語のレビューなど。', delta: -20 },
+      { id: 'fake', label: '有名企業に似た名前（なりすましの疑い）', desc: '公式と名前・アイコンが微妙に違う。', delta: -40 }
+    ],
+    categories: [
+      { id: 'utility', label: '電卓・ライト・時計などの単機能ツール', expected: ['notify'] },
+      { id: 'game', label: 'ゲーム', expected: ['notify', 'storage'] },
+      { id: 'camera', label: 'カメラ・写真加工', expected: ['camera', 'storage', 'mic', 'notify'] },
+      { id: 'map', label: '地図・乗換・天気', expected: ['location', 'notify'] },
+      { id: 'sns', label: 'SNS・メッセージ', expected: ['camera', 'mic', 'storage', 'contacts', 'notify'] },
+      { id: 'call', label: '電話・SMS・迷惑電話対策', expected: ['phone', 'sms', 'contacts', 'notify'] },
+      { id: 'shop', label: 'ショッピング・フリマ', expected: ['camera', 'storage', 'notify', 'location'] },
+      { id: 'bank', label: '銀行・決済', expected: ['camera', 'notify', 'location'] },
+      { id: 'health', label: '健康・歩数計', expected: ['activity', 'notify', 'location'] },
+      { id: 'security', label: 'セキュリティ・ウイルス対策を名乗るアプリ', expected: ['notify', 'storage'] },
+      { id: 'other', label: 'その他・わからない', expected: [] }
+    ],
+    permissions: [
+      { id: 'location', label: '位置情報', os: 'both', weight: 12, desc: '今いる場所や移動履歴がわかります。' },
+      { id: 'contacts', label: '連絡先', os: 'both', weight: 15, desc: '家族や知人の電話番号まで読み取られます。' },
+      { id: 'sms', label: 'SMS（ショートメッセージ）', os: 'android', weight: 25, desc: '認証コードを盗まれ、不正送金に悪用されることがあります。' },
+      { id: 'phone', label: '電話（発信・通話履歴）', os: 'android', weight: 15, desc: '勝手な発信や通話履歴の取得ができます。' },
+      { id: 'mic', label: 'マイク', os: 'both', weight: 12, desc: '周囲の会話を録音できます。' },
+      { id: 'camera', label: 'カメラ', os: 'both', weight: 10, desc: '撮影ができます。' },
+      { id: 'storage', label: '写真・ファイル', os: 'both', weight: 8, desc: '保存した写真や書類を読み取れます。' },
+      { id: 'activity', label: '身体活動・ヘルスケア', os: 'both', weight: 6, desc: '歩数や健康データを読み取れます。' },
+      { id: 'notify', label: '通知', os: 'both', weight: 3, desc: '大量の通知で偽警告を出す手口もあります。' },
+      { id: 'overlay', label: '他のアプリの上に重ねて表示', os: 'android', weight: 20, desc: '偽のログイン画面を重ねて入力を盗む手口に使われます。' },
+      { id: 'accessibility', label: 'ユーザー補助（アクセシビリティ）', os: 'android', weight: 35, desc: '画面の読み取りと遠隔操作が可能になる、非常に強い権限です。' },
+      { id: 'admin', label: 'デバイス管理アプリ', os: 'android', weight: 30, desc: 'アプリが削除しにくくなります。' },
+      { id: 'install', label: '不明なアプリのインストール', os: 'android', weight: 25, desc: '別の不正アプリを追加で入れられます。' },
+      { id: 'profile', label: '構成プロファイルのインストール', os: 'ios', weight: 35, desc: '通信の監視や端末の管理に悪用されます。' },
+      { id: 'vpn', label: 'VPN構成の追加', os: 'both', weight: 15, desc: '通信の中身を経由させることができます。' }
+    ],
+    combos: [
+      { perms: ['sms', 'accessibility'], penalty: 25, message: 'SMSとユーザー補助の組み合わせは、ネットバンキングの不正送金ウイルスに典型的です。' },
+      { perms: ['sms', 'overlay'], penalty: 20, message: 'SMSと重ね表示の組み合わせは、偽画面で認証コードを盗む手口と一致します。' },
+      { perms: ['accessibility', 'admin'], penalty: 20, message: '遠隔操作と削除妨害の組み合わせです。乗っ取りの危険があります。' },
+      { perms: ['contacts', 'sms'], penalty: 10, message: '連絡先へ詐欺SMSを拡散するウイルスに見られる組み合わせです。' },
+      { perms: ['mic', 'location'], penalty: 10, message: '盗聴と位置追跡の組み合わせは、ストーカーアプリに見られます。' }
+    ],
+    levels: [
+      { min: 80, key: 'ok', label: '比較的安心', message: '大きな危険信号は見当たりません。不要な権限はオフにしておきましょう。' },
+      { min: 60, key: 'caution', label: '注意', message: 'いくつか気になる点があります。本当に必要な権限か確認しましょう。' },
+      { min: 40, key: 'warn', label: '警戒', message: '危険信号が複数あります。利用を控え、権限を外すことを検討してください。' },
+      { min: 0, key: 'danger', label: '危険', message: '不正アプリの可能性が高い状態です。「安全ガイド」の4ステップを確認してください。' }
+    ],
+    alerts: [
+      { id: 'smishing', severity: 'high', title: '宅配便・通信会社を装うSMS', body: '「不在のため持ち帰りました」「料金未払い」などのSMSのリンクから、偽アプリのインストールや偽サイトへの入力をさせる手口です。リンクは開かず、公式アプリや公式サイトから確認しましょう。' },
+      { id: 'fake-warning', severity: 'high', title: '偽の「ウイルス感染」警告', body: 'Webサイト閲覧中に「ウイルスに感染しました」と表示し、アプリのインストールや電話をさせる手口です。表示された番号へ電話したり、アプリを入れたりしないでください。' },
+      { id: 'remote', severity: 'high', title: '遠隔操作アプリへの誘導', body: 'サポートや返金を名目に、画面共有・遠隔操作アプリを入れさせてネットバンキングを操作する手口です。電話やメッセージの指示でアプリを入れないでください。' },
+      { id: 'profile', severity: 'medium', title: 'iPhoneの構成プロファイル誘導', body: '「最適化」「無料Wi-Fi」などと称してプロファイルを入れさせる手口があります。心当たりのないプロファイルは削除しましょう。' },
+      { id: 'lookalike', severity: 'medium', title: '公式そっくりの偽アプリ', body: '有名なアプリと名前・アイコンが似た偽アプリが公式ストアに紛れることもあります。開発元の名前とダウンロード数を確認しましょう。' },
+      { id: 'reuse', severity: 'low', title: 'パスワードの使い回し', body: '1つのサービスから漏れたパスワードで、ほかのサービスにも不正ログインされます。パスワード管理ツールの利用が有効です。' }
+    ],
+    quiz: [
+      { scenario: '電卓アプリをインストールしたら「位置情報」と「SMS」の許可を求められました。', choices: ['電卓には必要なので許可する', '電卓には不要なので許可せず、アプリの削除も検討する', 'とりあえず全部許可して、後で考える'], answer: 1, explain: '電卓は計算だけのアプリです。位置情報やSMSを使う理由はありません。不要な権限を求めるアプリは、情報を盗む目的の可能性があります。' },
+      { scenario: '「ウイルスに感染しています！今すぐこのアプリで駆除を」という画面がブラウザに表示されました。', choices: ['表示されたアプリをすぐにインストールする', '画面に表示された電話番号に電話する', 'ブラウザのタブを閉じ、何もインストールしない'], answer: 2, explain: 'Webサイトが端末のウイルス感染を検知することはできません。不安をあおってアプリを入れさせたり、電話させたりするのは典型的な詐欺です。' },
+      { scenario: '懐中電灯アプリが「ユーザー補助（アクセシビリティ）」をオンにするよう求めてきました。', choices: ['ライトを点けるのに必要なのでオンにする', '画面の読み取りや遠隔操作ができる強い権限なので、オンにしない', '一度だけならオンにしても大丈夫'], answer: 1, explain: 'ユーザー補助は本来、体の不自由な方を支援するための機能で、画面の内容を読み取ったり操作したりできます。ライトには不要で、不正送金ウイルスがよく悪用します。' },
+      { scenario: '宅配業者を名乗るSMSに「荷物の確認はこちらのアプリで」とリンクが付いていました。', choices: ['リンクからアプリを入れる', 'リンクは開かず、宅配業者の公式アプリや公式サイトで確認する', '返信して本物か確かめる'], answer: 1, explain: 'SMSのリンクから入れるアプリは、公式ストアの審査を通っていない不正アプリの可能性が高いです。返信すると「使われている番号」と知られてしまいます。' },
+      { scenario: '歩数計アプリが「連絡先」と「通話履歴」を求めています。', choices: ['歩数計には関係がないので許可しない', '友達と競えるかもしれないので許可する', '評価が高いアプリなら何でも許可して良い'], answer: 0, explain: '歩数計の基本機能に連絡先や通話履歴は不要です。ランキング機能などがあっても、まずは許可しないで使えるか試しましょう。' },
+      { scenario: 'Webサイトで「通信を速くするため、このプロファイルをインストールしてください」と表示されました（iPhone）。', choices: ['速くなるならインストールする', 'インストールしない。入れてしまったら「VPNとデバイス管理」から削除する', 'パスコードを入力すれば安全なので進める'], answer: 1, explain: '構成プロファイルは端末の設定を大きく変更できます。会社などの管理者以外から求められた場合は入れないでください。' }
+    ],
+    tools: [
+      { name: 'Bitwarden', desc: 'オープンソースのパスワード管理ツール。無料プランあり。iPhone / Android 対応。', url: 'https://bitwarden.com/ja-jp/' },
+      { name: '1Password', desc: '有料のパスワード管理ツール。家族での共有機能あり。iPhone / Android 対応。', url: 'https://1password.com/jp' },
+      { name: 'Google パスワード マネージャー', desc: 'Android・Chromeに標準搭載。追加のアプリは不要です。', url: 'https://passwords.google.com/' },
+      { name: 'Apple「パスワード」アプリ', desc: 'iPhoneに標準搭載（iOS 18以降）。iCloudキーチェーンで同期します。', url: 'https://support.apple.com/ja-jp/120758' }
+    ]
+  };
+
+  /* =====================================================================
+   * 共通ヘルパ
+   * ===================================================================== */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  // すべて textContent で描画（外部JSONの内容をHTMLとして解釈しない）
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === null || v === undefined || v === false) continue;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v === true ? '' : String(v));
+      }
+    }
+    for (const c of children.flat()) {
+      if (c === null || c === undefined || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* 保存できなくても動作は継続 */ } },
+    del(k) { try { localStorage.removeItem(k); } catch { /* noop */ } }
+  };
+
+  const safeHttpsUrl = (u) => {
+    try { const url = new URL(u); return url.protocol === 'https:' ? url.href : null; } catch { return null; }
+  };
+
+  /* =====================================================================
+   * ルールの検証（外部JSONは信用せず、形式と長さを確認）
+   * ===================================================================== */
+  const str = (v, max = 400) => (typeof v === 'string' && v.trim() ? v.slice(0, max) : null);
+  const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
+  const arr = (v, max = 60) => (Array.isArray(v) ? v.slice(0, max) : null);
+
+  function sanitizeRules(raw) {
+    if (!raw || typeof raw !== 'object') throw new Error('JSONの形式が正しくありません');
+    const out = { version: str(raw.version, 40) || 'remote', updated: str(raw.updated, 40) || '' };
+
+    const pickList = (key, mapFn) => {
+      const list = arr(raw[key]);
+      if (!list) return DEFAULT_RULES[key];
+      const mapped = list.map(mapFn).filter(Boolean);
+      return mapped.length ? mapped : DEFAULT_RULES[key];
+    };
+    const choice = (x) => (str(x && x.id, 40) && str(x.label) ? { id: x.id, label: x.label, desc: str(x.desc) || '', delta: num(x.delta, -100, 0) ?? 0 } : null);
+
+    out.sources = pickList('sources', choice);
+    out.developers = pickList('developers', choice);
+    out.permissions = pickList('permissions', (x) => (str(x && x.id, 40) && str(x.label) ? {
+      id: x.id, label: x.label, desc: str(x.desc) || '',
+      os: ['android', 'ios', 'both'].includes(x.os) ? x.os : 'both',
+      weight: num(x.weight, 0, 100) ?? 10
+    } : null));
+    const permIds = new Set(out.permissions.map((p) => p.id));
+    out.categories = pickList('categories', (x) => (str(x && x.id, 40) && str(x.label) ? {
+      id: x.id, label: x.label,
+      expected: (arr(x.expected) || []).filter((p) => permIds.has(p))
+    } : null));
+    out.combos = pickList('combos', (x) => {
+      const perms = (arr(x && x.perms, 10) || []).filter((p) => permIds.has(p));
+      return perms.length >= 2 && str(x.message) ? { perms, penalty: num(x.penalty, 0, 100) ?? 10, message: x.message } : null;
+    });
+    out.levels = pickList('levels', (x) => (str(x && x.label, 40) && num(x.min, 0, 100) !== null ? {
+      min: x.min, label: x.label, message: str(x.message) || '',
+      key: ['ok', 'caution', 'warn', 'danger'].includes(x.key) ? x.key : 'caution'
+    } : null)).sort((a, b) => b.min - a.min);
+    if (!out.levels.some((l) => l.min === 0)) out.levels.push(DEFAULT_RULES.levels[DEFAULT_RULES.levels.length - 1]);
+    out.alerts = pickList('alerts', (x) => (str(x && x.title, 120) && str(x.body, 1200) ? {
+      id: str(x.id, 40) || '', title: x.title, body: x.body,
+      severity: ['high', 'medium', 'low'].includes(x.severity) ? x.severity : 'medium',
+      date: str(x.date, 40) || '', link: safeHttpsUrl(x.link) || null
+    } : null));
+    out.quiz = pickList('quiz', (x) => {
+      const choices = (arr(x && x.choices, 6) || []).map((c) => str(c, 200)).filter(Boolean);
+      const answer = num(x && x.answer, 0, 10);
+      return str(x && x.scenario, 400) && choices.length >= 2 && answer !== null && answer < choices.length && str(x.explain, 800)
+        ? { scenario: x.scenario, choices, answer, explain: x.explain } : null;
+    });
+    out.tools = pickList('tools', (x) => (str(x && x.name, 80) && safeHttpsUrl(x.url) ? { name: x.name, desc: str(x.desc) || '', url: safeHttpsUrl(x.url) } : null));
+    return out;
+  }
+
+  /* =====================================================================
+   * 状態
+   * ===================================================================== */
+  let rules = DEFAULT_RULES;
+  let rulesOrigin = '内蔵ルール';
+  const sel = { source: null, developer: null, category: 'other', perms: new Set() };
+
+  /* =====================================================================
+   * タブ切り替え
+   * ===================================================================== */
+  function showTab(name) {
+    $$('section.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + name));
+    $$('nav.bottom button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    window.scrollTo({ top: 0 });
+    try { history.replaceState(null, '', '#' + name); } catch { /* noop */ }
+  }
+  $$('nav.bottom button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-goto]');
+    if (!t) return;
+    e.preventDefault();
+    showTab(t.dataset.goto);
+    if (t.getAttribute('href') === '#support') setTimeout(() => $('#support').scrollIntoView({ behavior: 'smooth' }), 50);
+  });
+
+  /* =====================================================================
+   * ホーム：脅威情報
+   * ===================================================================== */
+  const SEV_LABEL = { high: '危険度：高', medium: '危険度：中', low: '危険度：低' };
+  const SEV_CLASS = { high: 'lv-danger', medium: 'lv-warn', low: 'lv-caution' };
+
+  function renderAlerts() {
+    const list = $('#alert-list');
+    list.replaceChildren(...rules.alerts.map((a) => h('article', { class: 'card alert-item sev-' + a.severity },
+      h('div', { class: 'sev-label ' + SEV_CLASS[a.severity], text: SEV_LABEL[a.severity] + (a.date ? '　' + a.date : '') }),
+      h('h3', { text: a.title }),
+      h('p', { text: a.body }),
+      a.link ? h('a', { href: a.link, target: '_blank', rel: 'noopener noreferrer', text: '詳しい情報（外部サイト）' }) : null
+    )));
+    $('#rules-meta').textContent = `判定ルール：${rulesOrigin}（版 ${rules.version}${rules.updated ? '／' + rules.updated : ''}）`;
+  }
+
+  /* =====================================================================
+   * ② チェックリストとスコア
+   * ===================================================================== */
+  const OS_TAG = { android: 'Android', ios: 'iPhone', both: null };
+
+  function optionRow(type, name, value, label, desc, checked, tag) {
+    const input = h('input', { type, name, value });
+    input.checked = checked;
+    return h('label', { class: 'opt' }, input,
+      h('span', null, h('span', { class: 'opt-label', text: label }), tag ? h('span', { class: 'tag', text: tag }) : null,
+        desc ? h('span', { class: 'opt-desc', text: desc }) : null));
+  }
+
+  function renderCheckForm() {
+    if (!rules.sources.some((s) => s.id === sel.source)) sel.source = null;
+    if (!rules.developers.some((s) => s.id === sel.developer)) sel.developer = null;
+    if (!rules.categories.some((c) => c.id === sel.category)) sel.category = rules.categories[rules.categories.length - 1].id;
+    const permIds = new Set(rules.permissions.map((p) => p.id));
+    for (const p of [...sel.perms]) if (!permIds.has(p)) sel.perms.delete(p);
+
+    $('#opt-source').replaceChildren(...rules.sources.map((s) => optionRow('radio', 'source', s.id, s.label, s.desc, sel.source === s.id)));
+    $('#opt-developer').replaceChildren(...rules.developers.map((s) => optionRow('radio', 'developer', s.id, s.label, s.desc, sel.developer === s.id)));
+    $('#sel-category').replaceChildren(...rules.categories.map((c) => {
+      const o = h('option', { value: c.id, text: c.label });
+      o.selected = c.id === sel.category;
+      return o;
+    }));
+    $('#opt-perms').replaceChildren(...rules.permissions.map((p) => optionRow('checkbox', 'perm', p.id, p.label, p.desc, sel.perms.has(p.id), OS_TAG[p.os])));
+    updateScore();
+  }
+
+  $('#check-form').addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.name === 'source') sel.source = t.value;
+    else if (t.name === 'developer') sel.developer = t.value;
+    else if (t.id === 'sel-category') sel.category = t.value;
+    else if (t.name === 'perm') t.checked ? sel.perms.add(t.value) : sel.perms.delete(t.value);
+    updateScore();
+  });
+  $('#btn-reset-check').addEventListener('click', () => {
+    sel.source = null; sel.developer = null; sel.category = 'other'; sel.perms.clear();
+    renderCheckForm();
+  });
+
+  function computeScore() {
+    const reasons = [];
+    let score = 100;
+    const src = rules.sources.find((s) => s.id === sel.source);
+    if (src && src.delta) { score += src.delta; reasons.push({ pts: src.delta, text: '入手経路：' + src.label }); }
+    const dev = rules.developers.find((s) => s.id === sel.developer);
+    if (dev && dev.delta) { score += dev.delta; reasons.push({ pts: dev.delta, text: '開発元：' + dev.label }); }
+
+    const cat = rules.categories.find((c) => c.id === sel.category);
+    const expected = new Set(cat ? cat.expected : []);
+    const unexpected = new Set();
+    for (const p of rules.permissions) {
+      if (!sel.perms.has(p.id)) continue;
+      if (expected.has(p.id)) {
+        const d = -Math.round(p.weight * 0.25);
+        if (d) { score += d; reasons.push({ pts: d, text: `${p.label}（このジャンルでは使うことがある権限）` }); }
+      } else {
+        unexpected.add(p.id);
+        score -= p.weight;
+        reasons.push({ pts: -p.weight, text: `${p.label}：「${cat ? cat.label : 'このアプリ'}」には通常不要。${p.desc}` });
+      }
+    }
+    for (const c of rules.combos) {
+      if (c.perms.every((p) => sel.perms.has(p)) && c.perms.some((p) => unexpected.has(p))) {
+        score -= c.penalty;
+        reasons.push({ pts: -c.penalty, text: '危険な組み合わせ：' + c.message });
+      }
+    }
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    const level = rules.levels.find((l) => score >= l.min) || rules.levels[rules.levels.length - 1];
+    return { score, level, reasons };
+  }
+
+  function updateScore() {
+    const { score, level, reasons } = computeScore();
+    const answered = sel.source || sel.developer || sel.perms.size || sel.category !== 'other';
+    $('#score-num').textContent = String(score);
+    $('#meter-cover').style.width = (100 - score) + '%';
+    $('#meter-thumb').style.left = score + '%';
+    const lvEl = $('#score-level');
+    lvEl.textContent = answered ? level.label : '未入力';
+    lvEl.className = 'score-level' + (answered ? ' lv-' + level.key : '');
+    $('#score-panel').className = 'score-panel' + (answered ? ' lv-' + level.key : '');
+    $('#score-num').parentElement.className = 'score-num' + (answered ? ' lv-' + level.key : '');
+    $('#score-msg').textContent = answered ? level.message : '下の質問に答えると、危険度を計算します。';
+    $('#reasons').replaceChildren(...(reasons.length
+      ? reasons.map((r) => h('li', null, h('span', { class: 'pts', text: r.pts + '点　' }), r.text))
+      : [h('li', { class: 'muted', text: answered ? '減点される項目はありません。' : 'まだ選択されていません。' })]));
+  }
+
+  /* =====================================================================
+   * ③ 脅威シミュレーター（クイズ）
+   * ===================================================================== */
+  let quizIdx = 0;
+  let quizResults = [];
+
+  function renderQuiz() {
+    const area = $('#quiz-area');
+    const total = rules.quiz.length;
+    $('#quiz-dots').replaceChildren(...rules.quiz.map((_, i) =>
+      h('span', { class: quizResults[i] === true ? 'done' : quizResults[i] === false ? 'miss' : '' })));
+
+    if (quizIdx >= total) {
+      const correct = quizResults.filter(Boolean).length;
+      area.replaceChildren(
+        h('h3', { text: `結果：${total}問中 ${correct}問 正解` }),
+        h('p', { text: correct === total ? 'すばらしい！あやしい権限を見抜く力が身についています。' : 'まちがえた問題の解説をもう一度読んで、実際のアプリでも確認してみましょう。' }),
+        h('button', { class: 'btn block', type: 'button', text: 'もう一度挑戦する', onclick: () => { quizIdx = 0; quizResults = []; renderQuiz(); } })
+      );
+      return;
+    }
+
+    const q = rules.quiz[quizIdx];
+    const feedback = h('div');
+    const buttons = q.choices.map((c, i) => h('button', {
+      class: 'btn quiz-choice', type: 'button', text: c,
+      onclick: () => {
+        const ok = i === q.answer;
+        quizResults[quizIdx] = ok;
+        buttons.forEach((b, j) => {
+          b.disabled = true;
+          if (j === q.answer) b.classList.add('correct');
+          else if (j === i) b.classList.add('wrong');
+        });
+        feedback.replaceChildren(h('div', { class: 'feedback ' + (ok ? 'lv-ok' : 'lv-danger') },
+          h('strong', { text: ok ? '⭕ 正解です' : '❌ ちがいます' }),
+          h('p', { style: 'color:var(--text);margin:6px 0 0', text: q.explain })),
+          h('button', { class: 'btn block', type: 'button', style: 'margin-top:12px',
+            text: quizIdx + 1 < total ? '次の問題へ' : '結果を見る',
+            onclick: () => { quizIdx++; renderQuiz(); } }));
+        $('#quiz-dots').children[quizIdx].className = ok ? 'done' : 'miss';
+      }
+    }));
+    area.replaceChildren(
+      h('p', { class: 'muted small', text: `第${quizIdx + 1}問 ／ 全${total}問` }),
+      h('h3', { text: q.scenario }),
+      h('p', { class: 'small', text: 'あなたならどうしますか？' }),
+      ...buttons,
+      feedback
+    );
+  }
+
+  /* =====================================================================
+   * ④ 安全ガイド
+   * ===================================================================== */
+  $$('[data-os]').forEach((b) => b.addEventListener('click', () => {
+    const os = b.dataset.os;
+    $$('[data-os]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('#guide-android').hidden = os !== 'android';
+    $('#guide-ios').hidden = os !== 'ios';
+  }));
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) $('[data-os="ios"]').click();
+
+  function renderTools() {
+    $('#tool-list').replaceChildren(...rules.tools.map((t) => h('div', { class: 'tool' },
+      h('strong', { text: t.name }),
+      h('span', { class: 'small muted', text: t.desc }),
+      h('a', { class: 'btn ghost', href: t.url, target: '_blank', rel: 'noopener noreferrer', text: '公式サイトを開く' })
+    )));
+  }
+
+  /* =====================================================================
+   * ① ルール同期
+   * ===================================================================== */
+  function applyRules(newRules, origin) {
+    rules = newRules;
+    rulesOrigin = origin;
+    renderAlerts();
+    renderCheckForm();
+    quizIdx = 0; quizResults = [];
+    renderQuiz();
+    renderTools();
+    renderRulesInfo();
+  }
+
+  function renderRulesInfo() {
+    const synced = store.get(STORE_KEYS.synced);
+    $('#rules-info').replaceChildren(
+      h('dt', { text: '使用中' }), h('dd', { text: rulesOrigin }),
+      h('dt', { text: '版' }), h('dd', { text: rules.version + (rules.updated ? '（' + rules.updated + '）' : '') }),
+      h('dt', { text: '最終取得' }), h('dd', { text: synced ? new Date(Number(synced)).toLocaleString('ja-JP') : 'なし' }),
+      h('dt', { text: '項目数' }), h('dd', { text: `権限${rules.permissions.length}・警告${rules.alerts.length}・クイズ${rules.quiz.length}` })
+    );
+  }
+
+  function setSyncStatus(msg, isErr) {
+    const el = $('#sync-status');
+    el.textContent = msg;
+    el.classList.toggle('err', !!isErr);
+  }
+
+  async function syncRules({ silent = false } = {}) {
+    const url = safeHttpsUrl($('#rules-url').value.trim());
+    if (!url) { if (!silent) setSyncStatus('https:// で始まるURLを入力してください。', true); return; }
+    if (!navigator.onLine) { setSyncStatus('オフラインのため、保存済みのルールを使っています。', true); return; }
+    const btn = $('#btn-sync');
+    btn.disabled = true;
+    setSyncStatus('取得中…');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      // 個人情報は一切付与しない：Cookie送信なし・リファラーなし・GETのみ
+      const res = await fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', signal: ctrl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (text.length > 512 * 1024) throw new Error('ファイルが大きすぎます');
+      const clean = sanitizeRules(JSON.parse(text));
+      store.set(STORE_KEYS.rules, JSON.stringify(clean));
+      store.set(STORE_KEYS.synced, String(Date.now()));
+      store.set(STORE_KEYS.url, url);
+      applyRules(clean, '外部ルール');
+      setSyncStatus('最新のルールに更新しました。');
+    } catch (err) {
+      const reason = err.name === 'AbortError' ? '時間切れ' : (err.message || '不明なエラー');
+      setSyncStatus(`更新できませんでした（${reason}）。${rulesOrigin}を引き続き使います。`, true);
+    } finally {
+      clearTimeout(timer);
+      btn.disabled = false;
+    }
+  }
+
+  $('#btn-sync').addEventListener('click', () => syncRules());
+  $('#btn-default-rules').addEventListener('click', () => {
+    store.del(STORE_KEYS.rules); store.del(STORE_KEYS.synced);
+    applyRules(DEFAULT_RULES, '内蔵ルール');
+    setSyncStatus('内蔵ルールに戻しました。');
+  });
+
+  /* =====================================================================
+   * 設定：文字サイズ・データ消去・応援ボタン
+   * ===================================================================== */
+  function setFont(size) {
+    document.documentElement.dataset.font = size;
+    $$('[data-font]').forEach((b) => b.tagName === 'BUTTON' && b.setAttribute('aria-pressed', String(b.dataset.font === size)));
+    store.set(STORE_KEYS.font, size);
+  }
+  $$('button[data-font]').forEach((b) => b.addEventListener('click', () => setFont(b.dataset.font)));
+
+  $('#btn-clear').addEventListener('click', () => {
+    if (!confirm('この端末に保存したデータ（文字サイズ・ルール）を消去しますか？')) return;
+    Object.values(STORE_KEYS).forEach((k) => store.del(k));
+    setFont('normal');
+    $('#rules-url').value = DEFAULT_RULES_URL;
+    applyRules(DEFAULT_RULES, '内蔵ルール');
+    setSyncStatus('端末内データを消去しました。');
+  });
+
+  $('#support-buttons').replaceChildren(...SUPPORT_LINKS.map((s) => {
+    const url = safeHttpsUrl(s.url);
+    return url ? h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener noreferrer', text: s.label }) : null;
+  }));
+
+  /* =====================================================================
+   * 通信状態
+   * ===================================================================== */
+  function updateNet() {
+    const b = $('#net-badge');
+    b.textContent = navigator.onLine ? 'オンライン' : 'オフライン';
+    b.className = 'net-badge ' + (navigator.onLine ? 'online' : 'offline');
+  }
+  window.addEventListener('online', updateNet);
+  window.addEventListener('offline', updateNet);
+
+  /* =====================================================================
+   * PWA：アイコン・manifest 動的生成、サービスワーカー登録
+   * ===================================================================== */
+  function makeIcon(size) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0E1420'; g.fillRect(0, 0, size, size);
+    const s = size / 512;
+    g.fillStyle = '#5EE0C5';
+    g.beginPath();
+    g.moveTo(256 * s, 60 * s); g.lineTo(420 * s, 120 * s); g.lineTo(420 * s, 250 * s);
+    g.quadraticCurveTo(420 * s, 390 * s, 256 * s, 455 * s);
+    g.quadraticCurveTo(92 * s, 390 * s, 92 * s, 250 * s);
+    g.lineTo(92 * s, 120 * s); g.closePath(); g.fill();
+    g.strokeStyle = '#0E1420'; g.lineWidth = 42 * s; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(178 * s, 262 * s); g.lineTo(236 * s, 320 * s); g.lineTo(338 * s, 202 * s); g.stroke();
+    return c.toDataURL('image/png');
+  }
+
+  const pwaState = { manifest: '未設定', sw: '確認中', mode: '' };
+
+  function setupManifest() {
+    try {
+      const icon192 = makeIcon(192);
+      const icon512 = makeIcon(512);
+      $('#apple-icon').href = makeIcon(180);
+      $('#fav-icon').href = icon192;
+      const startUrl = location.href.split('#')[0];
+      const manifest = {
+        name: 'アプリ安全チェック',
+        short_name: '安全チェック',
+        description: 'アプリの安全性セルフチェックと脅威情報',
+        lang: 'ja',
+        start_url: startUrl,
+        scope: new URL('./', startUrl).href,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0E1420',
+        theme_color: '#0E1420',
+        icons: [
+          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      $('#manifest-link').href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      pwaState.manifest = '設定済み';
+    } catch {
+      pwaState.manifest = '設定できませんでした';
+    }
+  }
+
+  async function registerSW() {
+    if (!('serviceWorker' in navigator)) { pwaState.sw = 'このブラウザは非対応'; return; }
+    if (!window.isSecureContext) { pwaState.sw = '無効（HTTPSで公開すると利用可能）'; return; }
+    try {
+      // sw.js が実在するか確認してから登録（存在しないとエラーになるため）
+      const head = await fetch('sw.js', { method: 'HEAD', cache: 'no-store', credentials: 'omit' });
+      const type = head.headers.get('content-type') || '';
+      if (!head.ok || !/javascript/.test(type)) { pwaState.sw = '無効（sw.js が未配置）'; return; }
+      await navigator.serviceWorker.register('sw.js', { scope: './' });
+      pwaState.sw = '有効（オフラインで開けます）';
+    } catch {
+      pwaState.sw = '無効（sw.js が未配置）';
+    }
+  }
+
+  function renderPwaInfo() {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    $('#pwa-info').replaceChildren(
+      h('dt', { text: '起動方法' }), h('dd', { text: standalone ? 'ホーム画面から起動中' : 'ブラウザで表示中' }),
+      h('dt', { text: 'アプリ情報' }), h('dd', { text: pwaState.manifest }),
+      h('dt', { text: 'オフライン' }), h('dd', { text: pwaState.sw })
+    );
+  }
+
+  $('#btn-dl-sw').addEventListener('click', () => {
+    const src = $('#sw-source').textContent.trim() + '\n';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    const a = h('a', { href: url, download: 'sw.js' });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  /* =====================================================================
+   * 起動
+   * ===================================================================== */
+  setFont(store.get(STORE_KEYS.font) || 'normal');
+  $('#rules-url').value = store.get(STORE_KEYS.url) || DEFAULT_RULES_URL;
+  updateNet();
+
+  let initial = DEFAULT_RULES, initialOrigin = '内蔵ルール';
+  const cached = store.get(STORE_KEYS.rules);
+  if (cached) {
+    try { initial = sanitizeRules(JSON.parse(cached)); initialOrigin = '保存済みの外部ルール'; } catch { store.del(STORE_KEYS.rules); }
+  }
+  applyRules(initial, initialOrigin);
+
+  const hash = location.hash.slice(1);
+  if (['home', 'check', 'quiz', 'guide', 'settings'].includes(hash)) showTab(hash);
+
+  setupManifest();
+  renderPwaInfo();
+  registerSW().then(renderPwaInfo);
+  // 起動時に一度だけ自動更新を試みる（失敗しても保存済み／内蔵ルールで動作）
+  syncRules({ silent: true });
+})();
+</script>
+</body>
+</html>
