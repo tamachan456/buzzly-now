@@ -255,6 +255,27 @@
 
   footer.app-foot { text-align: center; padding: 8px 16px 24px; }
   [hidden] { display: none !important; }
+
+  /* 初回の免責事項 */
+  .modal {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(5, 8, 14, .88);
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .modal-box {
+    width: 100%; max-width: 640px; max-height: 100%; overflow-y: auto;
+    background: var(--bg-2); border: 3px solid var(--accent); border-radius: var(--radius);
+    padding: 20px;
+  }
+  body.modal-open { overflow: hidden; }
+  ol.disclaimer { padding-left: 1.4em; margin: 0 0 12px; }
+  ol.disclaimer li { margin-bottom: 8px; }
+  .official-url { word-break: break-all; }
+  .fake-warning {
+    background: #48222A; border: 3px solid var(--danger); border-radius: var(--radius);
+    padding: 14px 18px; margin-bottom: 16px; font-weight: 700;
+  }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (min-width: 720px) {
@@ -277,14 +298,17 @@
 <main>
   <!-- ======================== ホーム / 脅威情報 ======================== -->
   <section id="tab-home" class="tab active" role="tabpanel" aria-labelledby="nav-home">
+    <div class="fake-warning" id="fake-warning" role="alert" hidden></div>
     <div class="card accent">
       <h2>このアプリについて</h2>
       <p>スマホのアプリが安全かどうかを、<strong>あなた自身が</strong>判断するための道具です。</p>
       <ul class="small">
         <li>他のアプリや設定を<strong>勝手に操作・変更することはありません</strong>。</li>
         <li>チェック内容は<strong>この端末の中だけ</strong>で計算し、外部へ送信しません。</li>
-        <li>外部から取得するのは「判定ルール（公開データ）」だけです。</li>
+        <li>外部から取得するのは、開発者が配信する「判定ルール（公開データ）」だけです。</li>
+        <li>判定は<strong>目安</strong>です。安全を保証するものではありません（<a href="#disclaimer" data-goto="settings">免責事項</a>）。</li>
       </ul>
+      <p class="small official-url" id="official-url" hidden></p>
       <div class="btn-row">
         <button class="btn" type="button" data-goto="check">アプリをチェックする</button>
         <button class="btn ghost" type="button" data-goto="guide">困ったときは</button>
@@ -495,8 +519,22 @@
 
     <div class="card">
       <h2>端末内データ</h2>
-      <p class="small muted">保存しているのは「文字の大きさ」「取得したルール」だけです。</p>
+      <p class="small muted">保存しているのは「文字の大きさ」「取得したルール」「免責事項を確認した記録」だけです。</p>
       <button class="btn ghost block" type="button" id="btn-clear">端末内データをすべて消去</button>
+    </div>
+
+    <div class="card" id="disclaimer">
+      <h2>免責事項</h2>
+      <ol class="disclaimer small" id="disclaimer-list">
+        <li>本アプリは、アプリの危険性を利用者ご自身が判断するための参考情報を提供するものです。アプリや端末の安全を保証するものではありません。</li>
+        <li>点数と判定は、利用者が選んだ項目だけをもとにした目安です。不正なアプリでも高い点数になる場合があります。点数が高いことを理由に安全と判断しないでください。</li>
+        <li>掲載している設定手順は一般的な例です。機種やOSのバージョンによって、名称や手順が異なる場合があります。</li>
+        <li>本アプリは他のアプリや端末の設定を変更しません。設定の変更やアプリの削除は、利用者ご自身の判断と操作で行ってください。</li>
+        <li>被害が疑われるときは、本アプリの判定に頼らず、警察相談専用電話（#9110）、消費者ホットライン（188）、金融機関、携帯電話会社などへご相談ください。</li>
+        <li>掲載内容は、予告なく変更・終了することがあります。正確さには努めていますが、内容が常に最新・正確であることは保証できません。</li>
+        <li>本アプリの利用によって生じた損害について、開発者は、開発者の故意または重大な過失による場合を除き、責任を負いません。</li>
+      </ol>
+      <p class="small muted" id="official-url-settings" hidden></p>
     </div>
 
     <div class="card accent" id="support">
@@ -509,9 +547,18 @@
 
   <footer class="app-foot small muted">
     <p>このアプリは他のアプリやOSの設定を変更しません。<br>
-    <a href="#support" data-goto="settings">開発者を応援する</a></p>
+    <a href="#disclaimer" data-goto="settings">免責事項</a>　／　<a href="#support" data-goto="settings">開発者を応援する</a></p>
   </footer>
 </main>
+
+<div class="modal" id="disclaimer-modal" role="dialog" aria-modal="true" aria-labelledby="disclaimer-modal-title" hidden>
+  <div class="modal-box">
+    <h2 id="disclaimer-modal-title">ご利用の前に</h2>
+    <p class="small">次の内容をご確認のうえ、ご利用ください。この内容はいつでも「設定」→「免責事項」で読めます。</p>
+    <div id="disclaimer-modal-body"></div>
+    <button class="btn block" type="button" id="btn-disclaimer-ok">内容を確認しました</button>
+  </div>
+</div>
 
 <nav class="bottom" role="tablist" aria-label="メニュー">
   <button role="tab" id="nav-home" data-tab="home" aria-selected="true"><span class="ico" aria-hidden="true">🏠</span>ホーム</button>
@@ -561,7 +608,12 @@ self.addEventListener('fetch', (e) => {
     { label: '💳 Stripe で応援', url: 'https://buy.stripe.com/your-link' }
   ];
 
-  const STORE_KEYS = { font: 'asc.font', rules: 'asc.rulesCache', rulesSrc: 'asc.rulesSrc', synced: 'asc.syncedAt' };
+  // 正式に公開しているURL（例: 'https://anzen-check.pages.dev/'）。空文字なら表示しない
+  const OFFICIAL_URL = '';
+  // 免責事項の文面を変えたら数字を上げる（利用者に再確認してもらうため）
+  const DISCLAIMER_VERSION = '1';
+
+  const STORE_KEYS = { font: 'asc.font', rules: 'asc.rulesCache', rulesSrc: 'asc.rulesSrc', synced: 'asc.syncedAt', disclaimer: 'asc.disclaimerAck' };
   const LEGACY_KEYS = ['asc.rulesUrl'];
   // 応援リンクが未設定（ひな形のまま）ならボタンを出さない
   const isPlaceholder = (u) => /your-id|your-link|example\.com/.test(u);
@@ -624,10 +676,10 @@ self.addEventListener('fetch', (e) => {
       { perms: ['mic', 'location'], penalty: 10, message: '盗聴と位置追跡の組み合わせは、ストーカーアプリに見られます。' }
     ],
     levels: [
-      { min: 80, key: 'ok', label: '比較的安心', message: '大きな危険信号は見当たりません。不要な権限はオフにしておきましょう。' },
+      { min: 80, key: 'ok', label: '大きな危険信号なし', message: '選んだ項目の範囲では、大きな危険信号は見当たりません。安全の保証ではないため、不要な権限はオフにしておきましょう。' },
       { min: 60, key: 'caution', label: '注意', message: 'いくつか気になる点があります。本当に必要な権限か確認しましょう。' },
       { min: 40, key: 'warn', label: '警戒', message: '危険信号が複数あります。利用を控え、権限を外すことを検討してください。' },
-      { min: 0, key: 'danger', label: '危険', message: '不正アプリの可能性が高い状態です。「安全ガイド」の4ステップを確認してください。' }
+      { min: 0, key: 'danger', label: '危険', message: '不正なアプリの可能性があります。「安全ガイド」の4ステップを確認し、必要に応じて相談窓口へ連絡してください。' }
     ],
     alerts: [
       { id: 'smishing', severity: 'high', title: '宅配便・通信会社を装うSMS', body: '「不在のため持ち帰りました」「料金未払い」などのSMSのリンクから、偽アプリのインストールや偽サイトへの入力をさせる手口です。リンクは開かず、公式アプリや公式サイトから確認しましょう。' },
@@ -765,7 +817,8 @@ self.addEventListener('fetch', (e) => {
     if (!t) return;
     e.preventDefault();
     showTab(t.dataset.goto);
-    if (t.getAttribute('href') === '#support') setTimeout(() => $('#support').scrollIntoView({ behavior: 'smooth' }), 50);
+    const anchor = (t.getAttribute('href') || '').match(/^#([\w-]+)$/);
+    if (anchor && document.getElementById(anchor[1])) setTimeout(() => document.getElementById(anchor[1]).scrollIntoView({ behavior: 'smooth' }), 50);
   });
 
   /* =====================================================================
@@ -1138,6 +1191,44 @@ self.addEventListener('fetch', (e) => {
   });
 
   /* =====================================================================
+   * 免責事項（初回のみ表示）
+   * ===================================================================== */
+  function showDisclaimerIfNeeded() {
+    if (store.get(STORE_KEYS.disclaimer) === DISCLAIMER_VERSION) return;
+    const modal = $('#disclaimer-modal');
+    $('#disclaimer-modal-body').replaceChildren($('#disclaimer-list').cloneNode(true));
+    $('#disclaimer-modal-body ol').removeAttribute('id');
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    $('#btn-disclaimer-ok').focus({ preventScroll: true });
+    $('.modal-box', modal).scrollTop = 0;
+  }
+  $('#btn-disclaimer-ok').addEventListener('click', () => {
+    store.set(STORE_KEYS.disclaimer, DISCLAIMER_VERSION);
+    $('#disclaimer-modal').hidden = true;
+    document.body.classList.remove('modal-open');
+  });
+
+  /* =====================================================================
+   * 正式URLの表示と、別のURLで開かれたときの警告
+   *  （コピーした偽物ではこの処理ごと消せるため、補助的な対策）
+   * ===================================================================== */
+  function renderOfficialUrl() {
+    const official = safeHttpsUrl(OFFICIAL_URL);
+    if (!official) return;
+    const text = `このアプリの正式なURLは ${official} だけです。ほかのURLで公開されているものは偽物の可能性があります。`;
+    $('#official-url').textContent = text;
+    $('#official-url-settings').textContent = text;
+    $('#official-url').hidden = $('#official-url-settings').hidden = false;
+    const local = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+    if (!local && location.hostname !== new URL(official).hostname) {
+      const w = $('#fake-warning');
+      w.textContent = `⚠️ このページは正式なURL（${official}）ではありません。偽物の可能性があるため、入力や操作をせずに閉じてください。`;
+      w.hidden = false;
+    }
+  }
+
+  /* =====================================================================
    * 起動
    * ===================================================================== */
   setFont(store.get(STORE_KEYS.font) || 'normal');
@@ -1159,6 +1250,8 @@ self.addEventListener('fetch', (e) => {
   const hash = location.hash.slice(1);
   if (['home', 'check', 'quiz', 'guide', 'settings'].includes(hash)) showTab(hash);
 
+  renderOfficialUrl();
+  showDisclaimerIfNeeded();
   setupManifest();
   renderPwaInfo();
   registerSW().then(renderPwaInfo);
