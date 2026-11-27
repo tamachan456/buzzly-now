@@ -254,6 +254,7 @@
   .seg .btn[aria-pressed="false"] { background: transparent; color: var(--accent); }
 
   footer.app-foot { text-align: center; padding: 8px 16px 24px; }
+  [hidden] { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (min-width: 720px) {
@@ -476,9 +477,7 @@
 
     <div class="card">
       <h2>判定ルールの更新</h2>
-      <p class="small muted">公開されている判定ルール（JSON）を取得して、チェック項目や警告を最新にします。送信されるのは通常のファイル取得要求だけで、あなたのチェック内容は送られません。</p>
-      <label for="rules-url" class="small"><strong>ルールの取得先URL（https のみ）</strong></label>
-      <input type="url" id="rules-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/security_rules.json">
+      <p class="small muted">開発者が公開する判定ルール（JSON）を取得して、チェック項目や警告を最新にします。取得先は開発者が固定しており、変更できません。<strong>「この設定を変えて」と電話やメッセージで頼まれても、それは詐欺です。</strong>送信されるのは通常のファイル取得要求だけで、あなたのチェック内容は送られません。</p>
       <div class="btn-row" style="margin-top:10px">
         <button class="btn" type="button" id="btn-sync">今すぐ更新</button>
         <button class="btn ghost" type="button" id="btn-default-rules">内蔵ルールに戻す</button>
@@ -496,7 +495,7 @@
 
     <div class="card">
       <h2>端末内データ</h2>
-      <p class="small muted">保存しているのは「文字の大きさ」「ルールの取得先」「取得したルール」だけです。</p>
+      <p class="small muted">保存しているのは「文字の大きさ」「取得したルール」だけです。</p>
       <button class="btn ghost block" type="button" id="btn-clear">端末内データをすべて消去</button>
     </div>
 
@@ -504,6 +503,7 @@
       <h2>開発者を応援する</h2>
       <p class="small">このアプリは無料・広告なしで提供しています。役に立ったと感じたら、応援いただけるとうれしいです。<br><span class="muted">外部の決済サイトへ移動します。このアプリからあなたの情報は送られません。</span></p>
       <div class="btn-row" id="support-buttons"></div>
+      <p class="small muted" id="support-pending" hidden>応援の受付は準備中です。</p>
     </div>
   </section>
 
@@ -554,13 +554,17 @@ self.addEventListener('fetch', (e) => {
   /* =====================================================================
    * 設定値（公開前に書き換えてください）
    * ===================================================================== */
-  const DEFAULT_RULES_URL = 'https://example.com/security_rules.json';
+  // 判定ルールの取得先（開発者が固定。利用者は変更できない）。空文字なら内蔵ルールのみで動作し、外部通信しない
+  const RULES_URL = '';
   const SUPPORT_LINKS = [
     { label: '☕ Buy Me a Coffee で応援', url: 'https://www.buymeacoffee.com/your-id' },
     { label: '💳 Stripe で応援', url: 'https://buy.stripe.com/your-link' }
   ];
 
-  const STORE_KEYS = { font: 'asc.font', url: 'asc.rulesUrl', rules: 'asc.rulesCache', synced: 'asc.syncedAt' };
+  const STORE_KEYS = { font: 'asc.font', rules: 'asc.rulesCache', rulesSrc: 'asc.rulesSrc', synced: 'asc.syncedAt' };
+  const LEGACY_KEYS = ['asc.rulesUrl'];
+  // 応援リンクが未設定（ひな形のまま）ならボタンを出さない
+  const isPlaceholder = (u) => /your-id|your-link|example\.com/.test(u);
 
   /* =====================================================================
    * ① 内蔵ルール（オフライン時のフォールバック）
@@ -977,8 +981,8 @@ self.addEventListener('fetch', (e) => {
   }
 
   async function syncRules({ silent = false } = {}) {
-    const url = safeHttpsUrl($('#rules-url').value.trim());
-    if (!url) { if (!silent) setSyncStatus('https:// で始まるURLを入力してください。', true); return; }
+    const url = safeHttpsUrl(RULES_URL);
+    if (!url) { if (!silent) setSyncStatus('ルールの配信は準備中です。内蔵ルールを使っています。'); return; }
     if (!navigator.onLine) { setSyncStatus('オフラインのため、保存済みのルールを使っています。', true); return; }
     const btn = $('#btn-sync');
     btn.disabled = true;
@@ -994,7 +998,7 @@ self.addEventListener('fetch', (e) => {
       const clean = sanitizeRules(JSON.parse(text));
       store.set(STORE_KEYS.rules, JSON.stringify(clean));
       store.set(STORE_KEYS.synced, String(Date.now()));
-      store.set(STORE_KEYS.url, url);
+      store.set(STORE_KEYS.rulesSrc, url);
       applyRules(clean, '外部ルール');
       setSyncStatus('最新のルールに更新しました。');
     } catch (err) {
@@ -1008,7 +1012,7 @@ self.addEventListener('fetch', (e) => {
 
   $('#btn-sync').addEventListener('click', () => syncRules());
   $('#btn-default-rules').addEventListener('click', () => {
-    store.del(STORE_KEYS.rules); store.del(STORE_KEYS.synced);
+    store.del(STORE_KEYS.rules); store.del(STORE_KEYS.rulesSrc); store.del(STORE_KEYS.synced);
     applyRules(DEFAULT_RULES, '内蔵ルール');
     setSyncStatus('内蔵ルールに戻しました。');
   });
@@ -1025,17 +1029,18 @@ self.addEventListener('fetch', (e) => {
 
   $('#btn-clear').addEventListener('click', () => {
     if (!confirm('この端末に保存したデータ（文字サイズ・ルール）を消去しますか？')) return;
-    Object.values(STORE_KEYS).forEach((k) => store.del(k));
+    [...Object.values(STORE_KEYS), ...LEGACY_KEYS].forEach((k) => store.del(k));
     setFont('normal');
-    $('#rules-url').value = DEFAULT_RULES_URL;
     applyRules(DEFAULT_RULES, '内蔵ルール');
     setSyncStatus('端末内データを消去しました。');
   });
 
-  $('#support-buttons').replaceChildren(...SUPPORT_LINKS.map((s) => {
+  const supportButtons = SUPPORT_LINKS.map((s) => {
     const url = safeHttpsUrl(s.url);
-    return url ? h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener noreferrer', text: s.label }) : null;
-  }));
+    return url && !isPlaceholder(url) ? h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener noreferrer', text: s.label }) : null;
+  }).filter(Boolean);
+  $('#support-buttons').replaceChildren(...supportButtons);
+  $('#support-pending').hidden = supportButtons.length > 0;
 
   /* =====================================================================
    * 通信状態
@@ -1136,12 +1141,17 @@ self.addEventListener('fetch', (e) => {
    * 起動
    * ===================================================================== */
   setFont(store.get(STORE_KEYS.font) || 'normal');
-  $('#rules-url').value = store.get(STORE_KEYS.url) || DEFAULT_RULES_URL;
+  LEGACY_KEYS.forEach((k) => store.del(k));
+  if (!safeHttpsUrl(RULES_URL)) $('#btn-sync').hidden = true;
   updateNet();
 
   let initial = DEFAULT_RULES, initialOrigin = '内蔵ルール';
   const cached = store.get(STORE_KEYS.rules);
-  if (cached) {
+  // 現在の取得先から得たルール以外（旧版で利用者が入力したURL由来など）は使わずに破棄する
+  const rulesSrc = store.get(STORE_KEYS.rulesSrc);
+  if (cached && (!rulesSrc || rulesSrc !== safeHttpsUrl(RULES_URL))) {
+    store.del(STORE_KEYS.rules); store.del(STORE_KEYS.synced);
+  } else if (cached) {
     try { initial = sanitizeRules(JSON.parse(cached)); initialOrigin = '保存済みの外部ルール'; } catch { store.del(STORE_KEYS.rules); }
   }
   applyRules(initial, initialOrigin);
